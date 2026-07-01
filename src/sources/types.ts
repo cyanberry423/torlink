@@ -3,6 +3,7 @@ export type SourceId =
   | "yts"
   | "eztv"
   | "nyaa"
+  | "sukebei"
   | "subsplease"
   | "solid"
   | "tpb-movies"
@@ -10,7 +11,7 @@ export type SourceId =
   | "x1337-movies"
   | "x1337-tv";
 
-export type SourceGroup = "Games" | "Movies" | "TV" | "Anime";
+export type SourceGroup = "Games" | "Movies" | "TV" | "Anime" | "Adult";
 
 export interface TorrentResult {
   infoHash: string;
