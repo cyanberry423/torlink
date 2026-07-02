@@ -10,7 +10,7 @@ const CATEGORIES = sourcesByGroup()
   .map((g) => g.group.toLowerCase())
   .join(`  ${ICON.dot}  `);
 
-export function Splash() {
+export function Splash({ hideLogo }: { hideLogo?: boolean }) {
   const { submitQuery, quitAll, cols, rows } = useStore();
   const { isRawModeSupported } = useStdin();
 
@@ -31,7 +31,7 @@ export function Splash() {
       justifyContent="center"
       alignItems="center"
     >
-      {showLogo ? (
+      {hideLogo ? null : showLogo ? (
         <Logo />
       ) : (
         <Text bold color={COLOR.accent}>

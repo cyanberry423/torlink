@@ -23,6 +23,21 @@ describe("parseCliArgs", () => {
       initialTorrent: "./Foo.torrent",
     });
   });
+  it("parses the no-logo flag", () => {
+    expect(parseCliArgs(["--no-logo"])).toEqual({ kind: "run", hideLogo: true });
+  });
+  it("combines no-logo with launch targets", () => {
+    expect(parseCliArgs(["--no-logo", "magnet:?xt=urn:btih:abc"])).toEqual({
+      kind: "run",
+      hideLogo: true,
+      initialMagnet: "magnet:?xt=urn:btih:abc",
+    });
+    expect(parseCliArgs(["--no-logo", "./Foo.torrent"])).toEqual({
+      kind: "run",
+      hideLogo: true,
+      initialTorrent: "./Foo.torrent",
+    });
+  });
   it("rejects unknown arguments", () => {
     expect(parseCliArgs(["--nope"])).toEqual({ kind: "invalid", arg: "--nope" });
   });

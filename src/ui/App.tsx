@@ -41,8 +41,9 @@ import type { SourceId } from "../sources/types";
 export function App({
   initialMagnet,
   initialTorrent,
+  hideLogo,
   onQuit,
-}: { initialMagnet?: string; initialTorrent?: string; onQuit?: () => void } = {}) {
+}: { initialMagnet?: string; initialTorrent?: string; hideLogo?: boolean; onQuit?: () => void } = {}) {
   useMouseWheel();
   const { exit } = useApp();
   const { isRawModeSupported } = useStdin();
@@ -388,7 +389,7 @@ export function App({
     return (
       <StoreContext.Provider value={store}>
         <TabTitle />
-        <Splash />
+        <Splash hideLogo={hideLogo} />
       </StoreContext.Provider>
     );
   }
@@ -398,7 +399,7 @@ export function App({
       <TabTitle />
       <Box flexDirection="column" paddingX={1}>
         <Box justifyContent="space-between">
-          <Logo />
+          {hideLogo ? null : <Logo />}
           {notice ? <Text color={COLOR.good}>{notice}</Text> : null}
         </Box>
         {showTopRule ? <Rule width={ruleWidth} /> : null}

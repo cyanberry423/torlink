@@ -57,6 +57,7 @@ const app = render(
   <App
     initialMagnet={cmd.initialMagnet}
     initialTorrent={cmd.initialTorrent}
+    hideLogo={cmd.hideLogo}
     onQuit={() => forceExit(0)}
   />,
   { exitOnCtrlC: false },
