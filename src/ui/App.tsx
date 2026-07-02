@@ -35,7 +35,7 @@ import { Splash } from "./views/Splash";
 import { FolderPrompt } from "./components/FolderPrompt";
 import { footerHints } from "./keymap";
 import { COLOR, ICON } from "./theme";
-import { useMouseWheel } from "./hooks/useMouseWheel";
+import { useMouse } from "./hooks/useMouseWheel";
 import type { SourceId } from "../sources/types";
 
 export function App({
@@ -43,7 +43,6 @@ export function App({
   initialTorrent,
   onQuit,
 }: { initialMagnet?: string; initialTorrent?: string; onQuit?: () => void } = {}) {
-  useMouseWheel();
   const { exit } = useApp();
   const { isRawModeSupported } = useStdin();
   const { stdout } = useStdout();
@@ -81,6 +80,7 @@ export function App({
   const [captureMode, setCaptureMode] = useState<CaptureMode>("none");
   const [downloadFocus, setDownloadFocus] = useState<DownloadFocus | null>(null);
   const [seedFocus, setSeedFocus] = useState<SeedFocus | null>(null);
+  const [mouseClick, setMouseClick] = useState<{ row: number } | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [editingFolder, setEditingFolder] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -265,6 +265,26 @@ export function App({
   const listRows = Math.max(4, bodyH);
   const contentWidth = Math.max(24, cols - RAIL_WIDTH - 3);
   const ruleWidth = Math.max(10, cols - 2);
+  const mouseEnabled = view === "browser" && captureMode === "none" && !showHelp && !editingFolder;
+
+  const clickSidebar = useCallback((next: Section) => {
+    setSection(next);
+    setRegion("content");
+  }, []);
+
+  const clickContent = useCallback((row: number) => {
+    setRegion("content");
+    setMouseClick({ row });
+  }, []);
+
+  useMouse({
+    enabled: mouseEnabled,
+    compact,
+    railWidth: RAIL_WIDTH,
+    bodyHeight: bodyH,
+    onSidebarClick: clickSidebar,
+    onContentClick: clickContent,
+  });
 
   const store: Store | null = useMemo(() => {
     if (!queue || !config) return null;
@@ -286,6 +306,8 @@ export function App({
       setDownloadFocus,
       seedFocus,
       setSeedFocus,
+      mouseClick,
+      setMouseClick,
       startDownload,
       copyMagnet,
       notice,
@@ -310,6 +332,7 @@ export function App({
     captureMode,
     downloadFocus,
     seedFocus,
+    mouseClick,
     startDownload,
     copyMagnet,
     notice,

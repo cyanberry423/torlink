@@ -8,6 +8,7 @@ import { Rule } from "./Rule";
 import { useConcurrentSearch } from "../hooks/useConcurrentSearch";
 import { getSource, SOURCES } from "../../sources/registry";
 import { wrapStep, windowStart } from "../move";
+import { itemIndexFromRows, resultsFirstItemRow, resultsSearchLastRow } from "../mouse";
 import { sortResults, nextSort, sortLabel, sortArrow, type Sort, type SortField } from "../sort";
 import { COLOR, GUTTER, ICON, SOURCE_STYLE } from "../theme";
 import { cleanText, formatBytes, formatRelative, truncate } from "../../util/format";
@@ -120,6 +121,8 @@ export function Results() {
     copyMagnet,
     contentWidth,
     listRows,
+    mouseClick,
+    setMouseClick,
   } = useStore();
 
   const search = useConcurrentSearch(query);
@@ -306,6 +309,31 @@ export function Results() {
   const start = windowStart(clamped, results.length, listHeight);
   const visible = results.slice(start, start + listHeight);
   const count = results.length > 0 ? `(${results.length})` : undefined;
+
+  useEffect(() => {
+    if (!focused || !mouseClick) return;
+    if (mouseClick.row <= resultsSearchLastRow()) {
+      setMode("search");
+      setMouseClick(null);
+      return;
+    }
+    if (mode === "detail") {
+      setMouseClick(null);
+      return;
+    }
+
+    const next = itemIndexFromRows({
+      row: mouseClick.row,
+      firstRow: resultsFirstItemRow(),
+      start,
+      visibleLength: visible.length,
+    });
+    if (next !== null) {
+      setMode("list");
+      setCursor(next);
+    }
+    setMouseClick(null);
+  }, [focused, mode, mouseClick, setMouseClick, start, visible.length]);
 
   return (
     <Box flexDirection="column">

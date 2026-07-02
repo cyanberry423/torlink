@@ -96,6 +96,8 @@ function makeStore(
     setDownloadFocus: noop,
     seedFocus: null,
     setSeedFocus: noop,
+    mouseClick: null,
+    setMouseClick: noop,
     startDownload: noop,
     copyMagnet: noop,
     notice: null,

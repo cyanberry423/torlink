@@ -3,6 +3,7 @@ import { Box, Text, useInput } from "ink";
 import { useStore, useQueueHistory, useSeeds, type SeedFocus } from "../store";
 import { Panel } from "./Panel";
 import { wrapStep, windowStart } from "../move";
+import { itemIndexFromRows, seedingFirstItemRow } from "../mouse";
 import { COLOR, GUTTER, ICON, SOURCE_STYLE } from "../theme";
 import { cleanText, formatBytes, formatBytesPerSec, truncate } from "../../util/format";
 import type { SeedItem } from "../../download/types";
@@ -30,7 +31,16 @@ function statusCell(seed: SeedItem | undefined): { text: string; color?: string;
 }
 
 export function Seeding() {
-  const { queue, region, contentWidth, listRows, setNotice, setSeedFocus } = useStore();
+  const {
+    queue,
+    region,
+    contentWidth,
+    listRows,
+    setNotice,
+    setSeedFocus,
+    mouseClick,
+    setMouseClick,
+  } = useStore();
   const history = useQueueHistory(queue);
   const seeds = useSeeds(queue);
   const focused = region === "content";
@@ -68,14 +78,6 @@ export function Seeding() {
   const panelH = Math.max(5, listRows - 1);
   const seedingCount = queue.seedingCount;
 
-  if (total === 0) {
-    return (
-      <Panel title="seeding" width={contentWidth} focused={focused} height={panelH}>
-        <Text dimColor>Nothing here yet. Downloads start seeding automatically when they finish, and show up here.</Text>
-      </Panel>
-    );
-  }
-
   // Summary line: live totals across active seeds, or an invite to start.
   let totalUp = 0;
   let totalPeers = 0;
@@ -91,6 +93,26 @@ export function Seeding() {
   const rows = Math.max(1, panelH - 2);
   const start = windowStart(clamped, total, rows);
   const visible = history.slice(start, start + rows);
+
+  useEffect(() => {
+    if (!focused || !mouseClick) return;
+    const next = itemIndexFromRows({
+      row: mouseClick.row,
+      firstRow: seedingFirstItemRow(),
+      start,
+      visibleLength: visible.length,
+    });
+    if (next !== null) setCursor(next);
+    setMouseClick(null);
+  }, [focused, mouseClick, setMouseClick, start, visible.length]);
+
+  if (total === 0) {
+    return (
+      <Panel title="seeding" width={contentWidth} focused={focused} height={panelH}>
+        <Text dimColor>Nothing here yet. Downloads start seeding automatically when they finish, and show up here.</Text>
+      </Panel>
+    );
+  }
 
   return (
     <Panel

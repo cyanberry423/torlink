@@ -28,6 +28,10 @@ export type DownloadFocus = "downloading" | "paused" | "failed" | "recent";
 
 export type SeedFocus = "seeding" | "paused" | "missing" | "idle";
 
+export interface MouseClick {
+  row: number;
+}
+
 export interface Store {
   config: Config;
   setConfig: (c: Config) => void;
@@ -49,6 +53,9 @@ export interface Store {
   setDownloadFocus: (f: DownloadFocus | null) => void;
   seedFocus: SeedFocus | null;
   setSeedFocus: (f: SeedFocus | null) => void;
+
+  mouseClick: MouseClick | null;
+  setMouseClick: (click: MouseClick | null) => void;
 
   startDownload: (input: {
     id: string;

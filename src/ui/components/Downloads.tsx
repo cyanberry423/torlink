@@ -4,6 +4,7 @@ import { useStore, useQueueItems, useQueueHistory, type DownloadFocus } from "..
 import { Panel } from "./Panel";
 import { ProgressBar } from "./ProgressBar";
 import { wrapStep, windowStart } from "../move";
+import { downloadsFirstActiveRow, itemIndexFromRows } from "../mouse";
 import { COLOR, GUTTER, ICON, SOURCE_STYLE } from "../theme";
 import {
   cleanText,
@@ -44,7 +45,16 @@ function rightStats(it: QueueItem): string {
 }
 
 export function Downloads() {
-  const { queue, region, contentWidth, listRows, startDownload, setDownloadFocus } = useStore();
+  const {
+    queue,
+    region,
+    contentWidth,
+    listRows,
+    startDownload,
+    setDownloadFocus,
+    mouseClick,
+    setMouseClick,
+  } = useStore();
   const active = useQueueItems(queue);
   const recent = useQueueHistory(queue);
   const focused = region === "content";
@@ -98,14 +108,6 @@ export function Downloads() {
 
   const panelH = Math.max(5, listRows - 1);
 
-  if (total === 0) {
-    return (
-      <Panel title="downloads" width={contentWidth} focused={focused} height={panelH}>
-        <Text dimColor>No downloads yet. Find something and press d to grab it.</Text>
-      </Panel>
-    );
-  }
-
   const hasActive = active.length > 0;
   const hasRecent = recent.length > 0;
   const headerRows = hasRecent ? 1 : 0;
@@ -134,12 +136,60 @@ export function Downloads() {
   const recentStart = windowStart(inActive ? 0 : recentCursor, recent.length, maxRecent);
   const recentVisible = recent.slice(recentStart, recentStart + maxRecent);
 
+  useEffect(() => {
+    if (!focused || !mouseClick) return;
+    let next: number | null = null;
+
+    const activeTop = downloadsFirstActiveRow();
+    next = itemIndexFromRows({
+      row: mouseClick.row,
+      firstRow: activeTop,
+      start: activeStart,
+      visibleLength: activeVisible.length,
+      rowsPerItem: ROWS_PER_ACTIVE,
+    });
+
+    if (next === null) {
+      const recentTop = activeTop + activeVisible.length * ROWS_PER_ACTIVE + (hasActive && hasRecent ? gapRows : 0) + (hasRecent ? 1 : 0);
+      next = itemIndexFromRows({
+        row: mouseClick.row,
+        firstRow: recentTop,
+        start: active.length + recentStart,
+        visibleLength: recentVisible.length,
+      });
+    }
+
+    if (next !== null && next >= 0 && next < total) setCursor(next);
+    setMouseClick(null);
+  }, [
+    active.length,
+    activeStart,
+    activeVisible.length,
+    focused,
+    gapRows,
+    hasActive,
+    hasRecent,
+    mouseClick,
+    recentStart,
+    recentVisible.length,
+    setMouseClick,
+    total,
+  ]);
+
   const inner = contentWidth - 4;
   const gap = 2;
   const barW = Math.max(8, Math.min(28, Math.floor(inner * 0.4)));
   const statsW = Math.max(6, inner - MARK - GUTTER - barW - gap);
 
   const count = hasActive ? `(${active.length})` : undefined;
+
+  if (total === 0) {
+    return (
+      <Panel title="downloads" width={contentWidth} focused={focused} height={panelH}>
+        <Text dimColor>No downloads yet. Find something and press d to grab it.</Text>
+      </Panel>
+    );
+  }
 
   return (
     <Panel title="downloads" width={contentWidth} focused={focused} count={count} height={panelH}>
