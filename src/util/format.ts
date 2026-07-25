@@ -40,6 +40,15 @@ export function formatBytesPerSec(bytes?: number): string {
   return `${n.toFixed(n < 10 && i > 0 ? 1 : 0)} ${units[i]}`;
 }
 
+export function formatCount(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return "0";
+  if (n < 10_000) return String(Math.round(n));
+  const k = Math.round(n / 1_000);
+  if (k < 1_000) return `${k}k`;
+  const m = n / 1_000_000;
+  return m < 10 ? `${m.toFixed(1).replace(/\.0$/, "")}m` : `${Math.round(m)}m`;
+}
+
 export function formatRelative(unixSeconds?: number): string {
   if (!unixSeconds || !Number.isFinite(unixSeconds) || unixSeconds <= 0) return "";
   const diff = Date.now() / 1000 - unixSeconds;
@@ -96,6 +105,28 @@ export function cleanText(s: string): string {
     if (!isJunkCodePoint(ch.codePointAt(0)!)) out += ch;
   }
   return out.replace(/\s+/g, " ").trim() || "Untitled";
+}
+
+// True for a code point a terminal interprets as part of a control or escape
+// sequence: C0 controls (including ESC 0x1b and BEL 0x07), DEL 0x7f, and the C1
+// controls 0x80-0x9f (which encode the 8-bit forms of CSI/OSC/ST).
+function isControlCodePoint(cp: number): boolean {
+  return cp <= 0x1f || cp === 0x7f || (cp >= 0x80 && cp <= 0x9f);
+}
+
+// Strip control/escape-capable characters from a string that will be printed
+// verbatim. Use this on attacker-influenced fields that bypass cleanText() —
+// info hashes and magnet links — so a malicious or hijacked source can't smuggle
+// e.g. an OSC-52 clipboard-write sequence to the terminal through them. Unlike
+// cleanText(), it preserves the exact remaining characters (no whitespace
+// collapsing, NFC folding, or "Untitled" fallback), which matters for
+// identifiers and URLs.
+export function stripControl(s: string): string {
+  let out = "";
+  for (const ch of s) {
+    if (!isControlCodePoint(ch.codePointAt(0)!)) out += ch;
+  }
+  return out;
 }
 
 export function truncate(s: string, max: number): string {

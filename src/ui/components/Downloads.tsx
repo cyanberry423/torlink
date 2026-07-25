@@ -4,7 +4,7 @@ import { useStore, useQueueItems, useQueueHistory, type DownloadFocus } from "..
 import { Panel } from "./Panel";
 import { ProgressBar } from "./ProgressBar";
 import { wrapStep, windowStart } from "../move";
-import { COLOR, GUTTER, ICON, SOURCE_STYLE } from "../theme";
+import { COLOR, GUTTER, ICON, sourceStyle } from "../theme";
 import {
   cleanText,
   formatBytes,
@@ -23,13 +23,14 @@ const PAUSED = "#7c7785";
 
 function statusColor(status: QueueItem["status"]): string {
   if (status === "failed") return COLOR.bad;
-  if (status === "paused") return PAUSED;
+  if (status === "paused" || status === "queued") return PAUSED;
   return COLOR.accent;
 }
 
 function statusIcon(status: QueueItem["status"]): string {
   if (status === "failed") return ICON.error;
   if (status === "paused") return ICON.pause;
+  if (status === "queued") return ICON.pending;
   return ICON.down;
 }
 
@@ -40,11 +41,21 @@ function rightStats(it: QueueItem): string {
     return `${it.progress}%  ${speed}  ${ICON.peer}${it.peers}${eta}`;
   }
   if (it.status === "paused") return `paused  ${it.progress}%`;
+  if (it.status === "queued") return `queued  ${it.progress}%`;
   return truncate(it.error || "failed", 28);
 }
 
 export function Downloads() {
-  const { queue, region, contentWidth, listRows, startDownload, setDownloadFocus } = useStore();
+  const {
+    queue,
+    region,
+    contentWidth,
+    listRows,
+    startDownload,
+    openDownloadFolder,
+    setDownloadFocus,
+    exportTorrent,
+  } = useStore();
   const active = useQueueItems(queue);
   const recent = useQueueHistory(queue);
   const focused = region === "content";
@@ -57,11 +68,16 @@ export function Downloads() {
 
   useInput(
     (input, key) => {
-      if (key.upArrow) setCursor(wrapStep(clamped, -1, total));
-      else if (key.downArrow) setCursor(wrapStep(clamped, 1, total));
+      if (key.upArrow || input === "k") setCursor(wrapStep(clamped, -1, total));
+      else if (key.downArrow || input === "j") setCursor(wrapStep(clamped, 1, total));
       else if (input === "f") queue.retryFailed();
-      else if (input === "x") queue.clearHistory();
-      else if (inActive) {
+      else if (input === "e") {
+        const dir = inActive ? active[clamped]?.dir : recent[recentCursor]?.dir;
+        if (dir) openDownloadFolder(dir);
+      } else if (input === "s") {
+        const item = inActive ? active[clamped] : recent[recentCursor];
+        if (item) exportTorrent({ id: item.id, name: item.name });
+      } else if (inActive) {
         const it = active[clamped];
         if (!it) return;
         if (input === "c") queue.cancel(it.id);
@@ -78,6 +94,9 @@ export function Downloads() {
             sizeBytes: h.sizeBytes,
           });
         else if (input === "c") queue.removeHistory(h.id);
+        // Clear-all lives here, not at the top of the chain, so it can only
+        // fire while the cursor is actually on the recent list.
+        else if (input === "C") queue.clearHistory();
       }
     },
     { isActive: focused && total > 0 },
@@ -146,7 +165,7 @@ export function Downloads() {
       {activeVisible.map((it, i) => {
         const here = activeStart + i === clamped && focused && inActive;
         const sc = statusColor(it.status);
-        const ss = SOURCE_STYLE[it.source ?? "fitgirl"];
+        const ss = sourceStyle(it.source);
         return (
           <Box key={it.id} flexDirection="column">
             <Box>
@@ -201,7 +220,7 @@ export function Downloads() {
 
       {recentVisible.map((h: HistoryItem, i) => {
         const here = recentStart + i === recentCursor && focused && !inActive;
-        const ss = SOURCE_STYLE[h.source ?? "fitgirl"];
+        const ss = sourceStyle(h.source);
         const when = formatRelative(h.completedAt / 1000);
         return (
           <Box key={h.id}>

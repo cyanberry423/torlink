@@ -3,9 +3,11 @@ import {
   formatBytes,
   parseSize,
   formatBytesPerSec,
+  formatCount,
   formatRelative,
   formatEtaShort,
   cleanText,
+  stripControl,
   truncate,
 } from "./format";
 
@@ -32,6 +34,29 @@ describe("formatBytesPerSec", () => {
   it("formats rates and blanks zero", () => {
     expect(formatBytesPerSec(0)).toBe("");
     expect(formatBytesPerSec(5.2e6)).toMatch(/MB\/s$/);
+  });
+});
+
+describe("formatCount", () => {
+  it("passes small counts through untouched", () => {
+    expect(formatCount(0)).toBe("0");
+    expect(formatCount(742)).toBe("742");
+    expect(formatCount(9999)).toBe("9999");
+  });
+
+  it("compacts large counts to k/m", () => {
+    expect(formatCount(11500)).toBe("12k");
+    expect(formatCount(10639)).toBe("11k");
+    expect(formatCount(999_400)).toBe("999k");
+    expect(formatCount(999_600)).toBe("1m");
+    expect(formatCount(1_500_000)).toBe("1.5m");
+    expect(formatCount(12_000_000)).toBe("12m");
+  });
+
+  it("never exceeds 4 characters so seed:leech fits its column", () => {
+    for (const n of [9999, 10_000, 99_499, 999_499, 999_999, 9_949_999, 999_000_000]) {
+      expect(formatCount(n).length).toBeLessThanOrEqual(4);
+    }
   });
 });
 
@@ -65,5 +90,31 @@ describe("truncate", () => {
   it("truncates with an ellipsis", () => {
     expect(truncate("hello world", 5)).toBe("hell…");
     expect(truncate("hi", 5)).toBe("hi");
+  });
+});
+
+describe("stripControl", () => {
+  const ESC = String.fromCharCode(0x1b);
+  const BEL = String.fromCharCode(0x07);
+  const hash = "0123456789abcdef0123456789abcdef01234567";
+
+  it("removes an OSC-52 clipboard-write smuggled into a magnet", () => {
+    const magnet = `magnet:?xt=urn:btih:${hash}${ESC}]52;c;ZXZpbA==${BEL}`;
+    expect(stripControl(magnet)).toBe(`magnet:?xt=urn:btih:${hash}]52;c;ZXZpbA==`);
+  });
+
+  it("removes CSI colour/cursor escapes", () => {
+    expect(stripControl(`${ESC}[31mred${ESC}[0m`)).toBe("[31mred[0m");
+  });
+
+  it("removes DEL and C1 controls (8-bit CSI/OSC/ST forms)", () => {
+    const c1 = `x${String.fromCharCode(0x9b)}y${String.fromCharCode(0x9c)}z${String.fromCharCode(0x7f)}`;
+    expect(stripControl(c1)).toBe("xyz");
+  });
+
+  it("preserves ordinary characters exactly, without cleanText's folding", () => {
+    expect(stripControl(hash)).toBe(hash);
+    expect(stripControl("a  b")).toBe("a  b");
+    expect(stripControl("")).toBe("");
   });
 });
