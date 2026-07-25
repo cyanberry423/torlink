@@ -80,14 +80,14 @@ async function detailInfo(
 
 async function search(
   query: string,
-  cat: "Movies" | "TV",
+  cat: "Movies" | "TV" | "XXX",
   source: SourceId,
   opts: SearchOptions = {},
 ): Promise<TorrentResult[]> {
   const q = query.trim();
   const path = q
     ? `/category-search/${encodeURIComponent(q).replace(/%20/g, "+")}/${cat}/1/`
-    : `/popular-${cat === "Movies" ? "movies" : "tv"}`;
+    : `/popular-${cat === "Movies" ? "movies" : cat === "TV" ? "tv" : "xxx"}`;
 
   let base = "";
   let html = "";
@@ -151,4 +151,12 @@ export const x1337Tv: Source = {
   group: "TV",
   homepage: "https://1337x.to",
   search: (query, opts = {}) => search(query, "TV", "x1337-tv", opts),
+};
+
+export const x1337Adult: Source = {
+  id: "x1337-adult",
+  label: "1337x",
+  group: "Adult",
+  homepage: "https://1337x.to",
+  search: (query, opts = {}) => search(query, "XXX", "x1337-adult", opts),
 };

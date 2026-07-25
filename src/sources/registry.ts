@@ -5,7 +5,8 @@ import { sukebei } from "./sukebei";
 import { subsplease } from "./subsplease";
 import { solid } from "./solidtorrents";
 import { tpbMovies, tpbTv } from "./piratebay";
-import { x1337Movies, x1337Tv } from "./x1337";
+import { x1337Movies, x1337Tv, x1337Adult } from "./x1337";
+import { tgxMovies, tgxTv, tgxAdult } from "./torrentgalaxy";
 import { yts } from "./yts";
 import type { Source, SourceGroup, SourceId } from "./types";
 
@@ -14,13 +15,17 @@ export const SOURCES: readonly Source[] = [
   yts,
   tpbMovies,
   x1337Movies,
+  tgxMovies,
   eztv,
   solid,
   tpbTv,
   x1337Tv,
+  tgxTv,
   nyaa,
   subsplease,
   sukebei,
+  x1337Adult,
+  tgxAdult,
 ];
 
 export const DEFAULT_SOURCE: Source = SOURCES[0]!;

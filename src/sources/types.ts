@@ -9,7 +9,11 @@ export type SourceId =
   | "tpb-movies"
   | "tpb-tv"
   | "x1337-movies"
-  | "x1337-tv";
+  | "x1337-tv"
+  | "x1337-adult"
+  | "tgx-movies"
+  | "tgx-tv"
+  | "tgx-adult";
 
 export type SourceGroup = "Games" | "Movies" | "TV" | "Anime" | "Adult";
 

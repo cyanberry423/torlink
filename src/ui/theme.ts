@@ -39,6 +39,10 @@ export const SOURCE_STYLE: Record<SourceId, { tag: string; color: string }> = {
   "tpb-tv": { tag: "TPB", color: "#5fd0c5" },
   "x1337-movies": { tag: "1337", color: "#f6a55c" },
   "x1337-tv": { tag: "1337", color: "#f6a55c" },
+  "x1337-adult": { tag: "1337", color: "#f6a55c" },
+  "tgx-movies": { tag: "TGX", color: "#4ade80" },
+  "tgx-tv": { tag: "TGX", color: "#4ade80" },
+  "tgx-adult": { tag: "TGX", color: "#4ade80" },
   sukebei: { tag: "SKB", color: "#e879a8" },
 };
 
